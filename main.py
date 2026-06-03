@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, session, redirect, url_for, flash 
+from flask import Flask, render_template, request, session, redirect, url_for, flash
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -6,7 +6,7 @@ from flask_login import login_user, logout_user,login_manager, LoginManager
 from flask_login import login_required, current_user
 from datetime import datetime
 
-#My db connection 
+#My db connection
 local_server = True
 app = Flask(__name__)
 app.secret_key='12345678'
@@ -22,7 +22,7 @@ login_manager.init_app(app)
 def load_customer(customer_SSN):
     return Customer.query.get(int(customer_SSN))
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+mysqlconnector://root:@localhost/bank_database'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+mysqlconnector://root:Aniket%402003@localhost/bank_database'
 db = SQLAlchemy(app)
 
 #here we will pass endpoints and run the fuction
@@ -84,6 +84,19 @@ class Customer(UserMixin, db.Model):
 
 with app.app_context():
     db.create_all()
+    if not Bank.query.first():
+        print("Seeding Bank table...")
+
+        branches = [
+            Bank(Branch="Delhi", Address="Connaught Place"),
+            Bank(Branch="Mumbai", Address="Andheri"),
+            Bank(Branch="Bangalore", Address="MG Road"),
+            Bank(Branch="Chennai", Address="T Nagar"),
+            Bank(Branch="Hyderabad", Address="Banjara Hills")
+        ]
+
+        db.session.add_all(branches)
+        db.session.commit()
 
 #for home page
 @app.route('/')
@@ -119,14 +132,14 @@ def signup_page():
         PhoneNo = request.form.get("input_phone")
         Password = request.form.get("exampleInputPassword1")
 
-        
+
 
         customer = Customer.query.filter_by(SSN=SSN).first()
-        
+
         if customer:
             print("SSN already exists")
             return render_template('account_not_created.html')
-        
+
         encpassword = generate_password_hash(Password)
 
         # new_customer = db.engine.execute(f"INSERT INTO  'customer' ('SSN','Fname','Lname','Sex','DOB','Address','PhoneNo','Password') VALUES ('{SSN}','{Fname}','{Lname}','{Sex}','{DOB}','{Address}','{PhoneNo}','{encpassword}')")
@@ -149,7 +162,7 @@ def create_account_page():
         Branch = request.form.get("Branch")
         Pin = request.form.get("acc_pin")
         SSN = current_user.SSN
-        
+
         encpin = generate_password_hash(Pin)
 
         new_account = Account(Account_bal=Account_bal, Type=Type, Branch=Branch, Pin=encpin)
@@ -161,7 +174,7 @@ def create_account_page():
         db.session.add(new_acc_cust)
         db.session.commit()
         return render_template('bank_account_created.html',name=current_user.Fname)
-        
+
     return render_template('create_account.html', name=current_user.Fname, branches=branches)
 
 @app.route('/withdraw_money', methods=["GET", "POST"])
@@ -185,7 +198,7 @@ def withdraw_money_page():
                 return render_template('withdraw_successful.html',name=current_user.Fname, bal=account.Account_bal)
         else:
             return render_template('withdraw_failed.html',name=current_user.Fname)
-    
+
     return render_template('withdraw_money.html', name=current_user.Fname, accounts=user_accounts)
 
 @app.route('/deposit_money', methods=["GET", "POST"])
@@ -206,7 +219,7 @@ def deposit_money_page():
             return render_template('deposit_successful.html',name=current_user.Fname, bal=account.Account_bal)
         else:
             return render_template('deposit_failed.html',name=current_user.Fname)
-    
+
     return render_template('deposit_money.html', name=current_user.Fname, accounts=user_accounts)
 
 @app.route('/transfer_money', methods=["GET","POST"])
@@ -236,7 +249,7 @@ def transfer_money_page():
                 return render_template('transfer_successful.html', name=current_user.Fname, bal=payer_account.Account_bal)
         else:
             return render_template('transfer_failed.html', name=current_user.Fname)
-    
+
     return render_template('transfer_money.html', name=current_user.Fname, accounts=user_accounts)
 
 @app.route('/transaction_history')
@@ -301,7 +314,7 @@ def about_us_new_page():
 def contact_us_new_page():
     return render_template('contact_us.html')
 
-#For contact us page 
+#For contact us page
 @app.route('/contact')
 def contact_us_page():
     return render_template('contact.html', name=current_user.Fname)
